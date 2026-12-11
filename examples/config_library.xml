@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><package_name>LIBRARY</package_name><repository_url></repository_url><test_repository_path>examples/repo_library.json</test_repository_path><test_mode>true</test_mode><filter_substring>PLUGIN</filter_substring></config>

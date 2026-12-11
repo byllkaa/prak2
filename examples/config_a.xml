@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><package_name>A</package_name><repository_url></repository_url><test_repository_path>examples/repo_a.json</test_repository_path><test_mode>true</test_mode><filter_substring></filter_substring></config>
