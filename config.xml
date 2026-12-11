@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <package_name>serde</package_name>
+  <repository_url>https://crates.io/api/v1/crates</repository_url>
+  <test_repository_path></test_repository_path>
+  <test_mode>false</test_mode>
+  <filter_substring></filter_substring>
+</config>

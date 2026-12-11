@@ -1,0 +1,1 @@
+"""Cargo dependency graph application."""
