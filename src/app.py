@@ -30,20 +30,28 @@ class Config:
     filter_substring: str
 
 
-def load_config(path):
-    """Read XML configuration and validate every user parameter."""
+def parse_config_xml(path):
+    """Read XML configuration and wrap parser and filesystem failures."""
     try:
-        root = ET.parse(path).getroot()
+        return ET.parse(path).getroot()
     except (OSError, ET.ParseError) as error:
         message = "Cannot read XML configuration: " + str(error)
         raise AppError(message) from error
+
+
+def read_config_values(root):
+    """Read all required tags and reject missing XML elements."""
     values = {tag: (root.findtext(tag) or "").strip()
               for tag in REQUIRED_TAGS}
     missing = [tag for tag in REQUIRED_TAGS if root.find(tag) is None]
     if missing:
         raise AppError("Missing XML parameter(s): " + ", ".join(missing))
-    name = values["package_name"]
-    if not name:
+    return values
+
+
+def validate_config_values(values):
+    """Validate package name, mode and repository URL fields."""
+    if not values["package_name"]:
         raise AppError("package_name must not be empty")
     mode_text = values["test_mode"].lower()
     if mode_text not in ("true", "false"):
@@ -56,8 +64,22 @@ def load_config(path):
     if not test_mode and (not repo.startswith("https://") or
                           not repo.endswith("/api/v1/crates")):
         raise AppError("repository_url must be HTTPS crates.io API base URL")
-    return Config(name, repo, test_path, test_mode,
+    return test_mode, repo, test_path
+
+
+def load_config(path):
+    """Read XML configuration and validate every user parameter."""
+    values = read_config_values(parse_config_xml(path))
+    test_mode, repo, test_path = validate_config_values(values)
+    return Config(values["package_name"], repo, test_path, test_mode,
                   values["filter_substring"])
+
+
+def is_valid_test_package(name, dependencies):
+    """Check uppercase package names and string dependency lists."""
+    return (isinstance(name, str) and name.isupper() and
+            isinstance(dependencies, list) and
+            all(isinstance(item, str) for item in dependencies))
 
 
 def read_test_repository(path):
@@ -72,9 +94,7 @@ def read_test_repository(path):
     if not isinstance(packages, dict) or not packages:
         raise AppError("JSON must contain a non-empty packages object")
     for name, dependencies in packages.items():
-        if (not isinstance(name, str) or not name.isupper() or
-                not isinstance(dependencies, list) or
-                any(not isinstance(item, str) for item in dependencies)):
+        if not is_valid_test_package(name, dependencies):
             message = "Test packages need uppercase names and string lists"
             raise AppError(message)
     return packages

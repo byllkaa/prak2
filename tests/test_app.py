@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from src.app import (AppError, Config, build_graph, crates_dependencies,
                      direct_dependencies, installation_order, load_config,
-                     to_dot)
+                     read_test_repository, to_dot)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,6 +44,17 @@ class AppTests(unittest.TestCase):
         graph = build_graph(self.config, self.repository)
         self.assertEqual(set(graph), {"LIBRARY", "CORE", "UTIL", "IO"})
         self.assertEqual(graph["IO"], ["CORE"])
+
+    def test_test_repository_rejects_invalid_package_data(self):
+        """Reject lowercase package names and non-string dependency items."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.json"
+            path.write_text('{"packages":{"lower":[]}}')
+            with self.assertRaisesRegex(AppError, "uppercase names"):
+                read_test_repository(path)
+            path.write_text('{"packages":{"VALID":[1]}}')
+            with self.assertRaisesRegex(AppError, "uppercase names"):
+                read_test_repository(path)
 
     def test_filter_substring_excludes_matches(self):
         """Exclude nodes containing configured case-insensitive text."""
